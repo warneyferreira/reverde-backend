@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  qualidade:
+    runs-on: ubuntu-latest
+
+    services:
+      db:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_DB: reverde
+          POSTGRES_USER: reverde
+          POSTGRES_PASSWORD: reverde
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U reverde -d reverde"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgis://reverde:reverde@localhost:5432/reverde
+      DB_SSL: "false"
+      SECRET_KEY: ci-insecure-key-not-for-production
+      DEBUG: "False"
+      ALLOWED_HOSTS: localhost,127.0.0.1
+      CORS_ALLOWED_ORIGINS: http://localhost:5173
+      EMAIL_BACKEND: django.core.mail.backends.locmem.EmailBackend
+      CRON_TOKEN: ci-cron-token
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Instalar bibliotecas do GeoDjango
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gdal-bin libgeos-dev
+
+      - name: Instalar dependências Python
+        run: pip install -r requirements.txt
+
+      - name: Lint
+        run: ruff check .
+
+      - name: Testes com cobertura
+        run: pytest --cov --cov-fail-under=60
+
+      - name: Build da imagem Docker
+        run: docker build -t reverde-backend:ci .
