@@ -65,7 +65,7 @@ def test_gerador_nao_pode_criar_dois_pontos(gerador, ponto):
 
     assert response.status_code == 400
     assert response.json() == {
-        "detail": ["Você já possui um ponto de geração cadastrado."]
+        "detail": "Você já possui um ponto de geração cadastrado."
     }
     assert PontoGeracao.objects.filter(usuario=gerador).count() == 1
 

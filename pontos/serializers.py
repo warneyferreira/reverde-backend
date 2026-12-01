@@ -12,18 +12,6 @@ class PontoSerializer(serializers.ModelSerializer):
         model = PontoGeracao
         fields = ("id", "nome", "tipo", "endereco", "latitude", "longitude")
 
-    def validate(self, attrs):
-        request = self.context.get("request")
-        if (
-            self.instance is None
-            and request is not None
-            and PontoGeracao.objects.filter(usuario=request.user).exists()
-        ):
-            raise serializers.ValidationError(
-                {"detail": "Você já possui um ponto de geração cadastrado."}
-            )
-        return attrs
-
     def to_representation(self, instance):
         return {
             "id": instance.id,

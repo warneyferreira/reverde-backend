@@ -34,6 +34,7 @@ INSTALLED_APPS = [
     "drf_spectacular",
     "contas",
     "pontos",
+    "ofertas",
 ]
 
 AUTH_USER_MODEL = "contas.Usuario"

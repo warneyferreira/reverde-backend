@@ -55,6 +55,25 @@ def ponto(gerador):
 
 
 @pytest.fixture
+def oferta(ponto):
+    from datetime import timedelta
+    from decimal import Decimal
+
+    from django.utils import timezone
+
+    from ofertas.models import Oferta
+
+    return Oferta.objects.create(
+        ponto=ponto,
+        tipo_residuo="FRUTAS",
+        peso_estimado_kg=Decimal("40.00"),
+        descricao="Mamão e banana maduros",
+        disponivel_ate=timezone.now() + timedelta(days=1),
+        declaracao_separacao=True,
+    )
+
+
+@pytest.fixture
 def admin_user(usuario_factory):
     return usuario_factory(
         email="admin@example.com",
