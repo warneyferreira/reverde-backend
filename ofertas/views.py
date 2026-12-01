@@ -2,6 +2,7 @@ from django.conf import settings
 from django.contrib.gis.db.models.functions import Distance
 from django.contrib.gis.geos import Point
 from django.contrib.gis.measure import D
+from django.db.models import Q
 from django.utils import timezone
 from django.utils.crypto import constant_time_compare
 from drf_spectacular.utils import extend_schema
@@ -99,8 +100,9 @@ class OfertaDetailView(generics.RetrieveUpdateDestroyAPIView):
         if user.perfil == Perfil.GERADOR:
             return queryset.filter(ponto__usuario=user)
         return queryset.filter(
-            status=StatusOferta.ABERTA, disponivel_ate__gt=timezone.now()
-        )
+            Q(status=StatusOferta.ABERTA, disponivel_ate__gt=timezone.now())
+            | Q(solicitacoes__receptor=user)
+        ).distinct()
 
     def _check_owner(self, oferta):
         if oferta.ponto.usuario_id != self.request.user.id:
