@@ -43,7 +43,7 @@ class SolicitacaoSerializer(serializers.ModelSerializer):
         )
         read_only_fields = fields
 
-    def get_contato_gerador(self, obj):
+    def get_contato_gerador(self, obj) -> dict | None:
         request = self.context.get("request")
         user = getattr(request, "user", None)
         if (
@@ -56,7 +56,7 @@ class SolicitacaoSerializer(serializers.ModelSerializer):
             return {"nome": gerador.nome, "telefone": gerador.telefone}
         return None
 
-    def get_coleta(self, obj):
+    def get_coleta(self, obj) -> dict | None:
         try:
             coleta = obj.coleta
         except Coleta.DoesNotExist:

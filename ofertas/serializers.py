@@ -1,7 +1,7 @@
 from django.utils import timezone
 from rest_framework import serializers
 
-from ofertas.models import Oferta, StatusOferta
+from ofertas.models import Oferta
 from pontos.models import PontoGeracao
 from pontos.serializers import PontoSerializer
 
@@ -54,7 +54,7 @@ class OfertaSerializer(serializers.ModelSerializer):
                 )
         return attrs
 
-    def get_distancia_km(self, obj):
+    def get_distancia_km(self, obj) -> float | None:
         distancia = getattr(obj, "distancia_m", None)
         if distancia is None:
             return None
@@ -73,7 +73,3 @@ class OfertaSerializer(serializers.ModelSerializer):
 
 class ExpirarResponseSerializer(serializers.Serializer):
     expiradas = serializers.IntegerField()
-
-
-class OfertaCanceladaSerializer(serializers.Serializer):
-    status = serializers.ChoiceField(choices=StatusOferta.choices)
