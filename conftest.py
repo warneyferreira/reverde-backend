@@ -7,7 +7,12 @@ from pontos.models import PontoGeracao
 
 @pytest.fixture(autouse=True)
 def email_locmem(settings):
+    from django.core import mail
+
     settings.EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
+    mail.outbox.clear()
+    yield
+    mail.outbox.clear()
 
 
 @pytest.fixture

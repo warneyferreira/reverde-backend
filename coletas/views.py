@@ -16,6 +16,10 @@ from coletas.serializers import (
 )
 from contas.models import Perfil
 from contas.permissions import IsReceptor
+from notificacoes.services import (
+    notificar_nova_solicitacao,
+    notificar_resposta_solicitacao,
+)
 from ofertas.models import Oferta, StatusOferta
 
 
@@ -51,6 +55,8 @@ class SolicitarColetaView(APIView):
                 receptor=request.user,
                 **serializer.validated_data,
             )
+
+        notificar_nova_solicitacao(solicitacao)
 
         return Response(
             SolicitacaoSerializer(solicitacao, context={"request": request}).data,
@@ -105,6 +111,7 @@ class _SolicitacaoGeradorView(APIView):
 class AceitarSolicitacaoView(_SolicitacaoGeradorView):
     @extend_schema(request=None, responses={200: SolicitacaoSerializer})
     def post(self, request, pk):
+        recusadas = []
         with transaction.atomic():
             solicitacao = self.get_solicitacao(pk)
             self.check_owner(request, solicitacao)
@@ -119,16 +126,27 @@ class AceitarSolicitacaoView(_SolicitacaoGeradorView):
                 raise ValidationError({"detail": "Oferta expirada."})
 
             agora = timezone.now()
-            SolicitacaoColeta.objects.select_for_update().filter(
-                oferta=oferta, status=StatusSolicitacao.PENDENTE
-            ).exclude(pk=solicitacao.pk).update(
-                status=StatusSolicitacao.RECUSADA, atualizada_em=agora
+            recusadas = list(
+                SolicitacaoColeta.objects.select_for_update()
+                .filter(oferta=oferta, status=StatusSolicitacao.PENDENTE)
+                .exclude(pk=solicitacao.pk)
+                .select_related("oferta__ponto__usuario", "receptor")
             )
+            if recusadas:
+                SolicitacaoColeta.objects.filter(
+                    pk__in=[item.pk for item in recusadas]
+                ).update(status=StatusSolicitacao.RECUSADA, atualizada_em=agora)
+            for recusada in recusadas:
+                recusada.status = StatusSolicitacao.RECUSADA
             solicitacao.status = StatusSolicitacao.ACEITA
             solicitacao.save(update_fields=["status", "atualizada_em"])
             oferta.status = StatusOferta.RESERVADA
             oferta.save(update_fields=["status", "atualizado_em"])
             solicitacao.oferta = oferta
+
+        notificar_resposta_solicitacao(solicitacao)
+        for recusada in recusadas:
+            notificar_resposta_solicitacao(recusada)
 
         return Response(
             SolicitacaoSerializer(solicitacao, context={"request": request}).data
@@ -147,6 +165,8 @@ class RecusarSolicitacaoView(_SolicitacaoGeradorView):
                 )
             solicitacao.status = StatusSolicitacao.RECUSADA
             solicitacao.save(update_fields=["status", "atualizada_em"])
+
+        notificar_resposta_solicitacao(solicitacao)
 
         return Response(
             SolicitacaoSerializer(solicitacao, context={"request": request}).data

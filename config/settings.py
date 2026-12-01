@@ -36,6 +36,7 @@ INSTALLED_APPS = [
     "pontos",
     "ofertas",
     "coletas",
+    "notificacoes",
 ]
 
 AUTH_USER_MODEL = "contas.Usuario"
