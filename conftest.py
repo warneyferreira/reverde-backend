@@ -1,5 +1,8 @@
 import pytest
 from django.contrib.auth import get_user_model
+from django.contrib.gis.geos import Point
+
+from pontos.models import PontoGeracao
 
 
 @pytest.fixture(autouse=True)
@@ -37,6 +40,17 @@ def gerador(usuario_factory):
 def receptor(usuario_factory):
     return usuario_factory(
         email="receptor@example.com", nome="Receptor Teste", perfil="RECEPTOR"
+    )
+
+
+@pytest.fixture
+def ponto(gerador):
+    return PontoGeracao.objects.create(
+        usuario=gerador,
+        nome="Feira do Bairro",
+        tipo="FEIRA",
+        endereco="Rua das Flores, 123",
+        localizacao=Point(-42.8019, -5.0892, srid=4326),
     )
 
 

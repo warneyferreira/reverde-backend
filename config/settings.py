@@ -33,6 +33,7 @@ INSTALLED_APPS = [
     "corsheaders",
     "drf_spectacular",
     "contas",
+    "pontos",
 ]
 
 AUTH_USER_MODEL = "contas.Usuario"
