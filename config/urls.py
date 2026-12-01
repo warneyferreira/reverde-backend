@@ -6,6 +6,10 @@ from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
 from config.views import health
 
+admin.site.site_header = "ReVerde - Administração"
+admin.site.site_title = "ReVerde"
+admin.site.index_title = "Painel administrativo"
+
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/auth/", include("contas.urls")),
